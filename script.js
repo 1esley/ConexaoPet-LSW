@@ -41,6 +41,15 @@ async function iniciarAPP() {
     atualizarEstatisticas();
 }
 
+async function excluir(url) {
+    const resposta = await fetch(url, {
+        method: "DELETE",
+    });
+
+    if (!resposta.ok) {
+        throw new Error("Erro ao excluir.");
+    }
+}
 iniciarAPP();
 
 
@@ -254,23 +263,14 @@ function addFavorito(id) {
     // mensagem de add
 }
 
-async function excluirFavorito(id) {
-    const resposta = await fetch(`${API_URL}/favoritos/${id}`, {
-        method: "DELETE",
-    });
 
-    if (!resposta.ok) {
-        throw new Error("Erro ao remover favorito");
-    }
-
-    favoritos = await carregarFavoritos();
-}
 
 async function removerFavorito(id) {
     const pet = favoritos.find(item => item.id === id);
 
     try {
-        await excluirFavorito(id);
+        await excluir(`${API_URL}/favoritos/${id}`);
+        favoritos = await carregarFavoritos();
     } catch (error) {
         mostrarFeedback("Não foi possível remover o favorito.", "erro");
         return;
@@ -280,23 +280,33 @@ async function removerFavorito(id) {
     renderizarPets();
     atualizarEstatisticas();
 
-    if (pet) mostrarFeedback(`${pet.nome} foi removido dos favoritos.`, "erro");
+    if (pet) {
+        mostrarFeedback(`${pet.nome} foi removido dos favoritos.`);
+    }
 }
 
 async function adotar(id) {
     const pet = favoritos.find(item => item.id === id);
+
     if (!pet) return;
 
+    // TODO: Atualizar o pet direto na API utilizando PUT,
+    // alterando o atributo "adotado" para true.
     pet.adotado = true;
 
+
+    // TODO: Adicionar o pet na coleção /adotados utilizando POST.
     try {
-        await excluirFavorito(id);
+        await excluir(`${API_URL}/favoritos/${id}`);
+        favoritos = await carregarFavoritos();
     } catch (error) {
         mostrarFeedback("Não foi possível remover o favorito antes da adoção.", "erro");
         return;
     }
 
     adotados.push(pet);
+
+    // TODO: recarregar pets, favoritos e adotados antes de renderizar novamente a interface.
     renderizarFavoritos();
     renderizarPets();
     atualizarEstatisticas();
