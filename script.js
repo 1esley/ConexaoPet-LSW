@@ -41,6 +41,15 @@ async function iniciarAPP() {
     atualizarEstatisticas();
 }
 
+async function excluir(url) {
+    const resposta = await fetch(url, {
+        method: "DELETE",
+    });
+
+    if (!resposta.ok) {
+        throw new Error("Erro ao excluir.");
+    }
+}
 iniciarAPP();
 
 
@@ -254,38 +263,55 @@ function addFavorito(id) {
     // mensagem de add
 }
 
-function removerFavorito(id) {
 
-    // TODO: Em vez de remover apenas do vetor,
-    // fazer uma requisição DELETE para `${API_URL}/favoritos/${id}`.
-    // Após a exclusão, atualizar a lista chamando carregarFavoritos().
 
+async function removerFavorito(id) {
     const pet = favoritos.find(item => item.id === id);
-    favoritos = favoritos.filter(item => item.id !== id);
+
+    try {
+        await excluir(`${API_URL}/favoritos/${id}`);
+        favoritos = await carregarFavoritos();
+    } catch (error) {
+        mostrarFeedback("Não foi possível remover o favorito.", "erro");
+        return;
+    }
 
     renderizarFavoritos();
+    renderizarPets();
     atualizarEstatisticas();
-    if (pet) mostrarFeedback(`${pet.nome} foi removido dos favoritos.`, "erro");
-    // mensagem de removido
+
+    if (pet) {
+        mostrarFeedback(`${pet.nome} foi removido dos favoritos.`);
+    }
 }
 
-function adotar(id) {
-
+async function adotar(id) {
     const pet = favoritos.find(item => item.id === id);
-    
+
+    if (!pet) return;
+
     // TODO: Atualizar o pet direto na API utilizando PUT,
     // alterando o atributo "adotado" para true.
     pet.adotado = true;
 
-    // TODO: Remover o pet da coleção /favoritos utilizando DELETE.
-    favoritos = favoritos.filter(item => item.id !== id);
+
     // TODO: Adicionar o pet na coleção /adotados utilizando POST.
+    try {
+        await excluir(`${API_URL}/favoritos/${id}`);
+        favoritos = await carregarFavoritos();
+    } catch (error) {
+        mostrarFeedback("Não foi possível remover o favorito antes da adoção.", "erro");
+        return;
+    }
+
     adotados.push(pet);
 
     // TODO: recarregar pets, favoritos e adotados antes de renderizar novamente a interface.
     renderizarFavoritos();
+    renderizarPets();
     atualizarEstatisticas();
-    if (pet) mostrarFeedback(`${pet.nome} foi adotado! 😍.`);
+
+    mostrarFeedback(`${pet.nome} foi adotado! 😍.`);
 }
 
 window.addFavorito = addFavorito;
