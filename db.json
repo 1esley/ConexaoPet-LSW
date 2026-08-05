@@ -1,78 +1,77 @@
 {
-    "pets" : [
-                {
-                    "id": 1,
-                    "nome": "Rex",
-                    "especie": "Cachorro",
-                    "porte": "Grande",
-                    "idade": "Adulto",
-                    "foto": "images/Rex.png",
-                    "descricao": "Brincalhão e dócil.",
-                    "adotado": false
-                },
-                {
-                    "id": 2,
-                    "nome": "Mimi",
-                    "especie": "Gato",
-                    "porte": "Médio",
-                    "idade": "Adulto",
-                    "foto": "images/Mimi.png",
-                    "descricao": "Gosta de dormir no sol.",
-                    "adotado": false
-                },
-                {
-                    "id": 3,
-                    "nome": "Bolinha",
-                    "especie": "Cachorro",
-                    "porte": "Pequeno",
-                    "idade": "Idoso",
-                    "foto": "images/Bolinha.png",
-                    "descricao": "Calmo, ideal para apartamento.",
-                    "adotado": false
-                },
-                {
-                    "id": 4,
-                    "nome": "Pipoca",
-                    "especie": "Roedores",
-                    "porte": "Pequeno",
-                    "idade": "Adulto",
-                    "foto": "images/Pipoca.png",
-                    "descricao": "Hamster curioso e cheio de energia.",
-                    "adotado": false
-                },
-                {
-                    "id": 5,
-                    "nome": "Minduim",
-                    "especie": "Roedores",
-                    "porte": "Pequeno",
-                    "idade": "Filhote",
-                    "foto": "images/Minduim.png",
-                    "descricao": "Filhote dócil que adora explorar.",
-                    "adotado": false
-                },
-                {
-                    "id": 6,
-                    "nome": "Luna",
-                    "especie": "Passaro",
-                    "porte": "Pequeno",
-                    "idade": "Adulto",
-                    "foto": "images/Luna.png",
-                    "descricao": "Canário alegre que gosta de cantar pela manhã.",
-                    "adotado": false
-                },
-                {
-                    "id": 7,
-                    "nome": "Nemo",
-                    "especie": "Peixe",
-                    "porte": "Pequeno",
-                    "idade": "Adulto",
-                    "foto": "images/Nemo.png",
-                    "descricao": "Peixinho tranquilo e fácil de cuidar.",
-                    "adotado": false
-                }
-    ],
-
-    "favoritos" : [],
-
-    "adotados" : []
+  "pets": [
+    {
+      "id": "1",
+      "nome": "Rex",
+      "especie": "Cachorro",
+      "porte": "Grande",
+      "idade": "Adulto",
+      "foto": "images/Rex.png",
+      "descricao": "Brincalhão e dócil.",
+      "adotado": false
+    },
+    {
+      "id": "2",
+      "nome": "Mimi",
+      "especie": "Gato",
+      "porte": "Médio",
+      "idade": "Adulto",
+      "foto": "images/Mimi.png",
+      "descricao": "Gosta de dormir no sol.",
+      "adotado": true
+    },
+    {
+      "id": "3",
+      "nome": "Bolinha",
+      "especie": "Cachorro",
+      "porte": "Pequeno",
+      "idade": "Idoso",
+      "foto": "images/Bolinha.png",
+      "descricao": "Calmo, ideal para apartamento.",
+      "adotado": true
+    },
+    {
+      "id": "4",
+      "nome": "Pipoca",
+      "especie": "Roedores",
+      "porte": "Pequeno",
+      "idade": "Adulto",
+      "foto": "images/Pipoca.png",
+      "descricao": "Hamster curioso e cheio de energia.",
+      "adotado": false
+    },
+    {
+      "id": "5",
+      "nome": "Minduim",
+      "especie": "Roedores",
+      "porte": "Pequeno",
+      "idade": "Filhote",
+      "foto": "images/Minduim.png",
+      "descricao": "Filhote dócil que adora explorar.",
+      "adotado": false
+    },
+    {
+      "id": "6",
+      "nome": "Luna",
+      "especie": "Passaro",
+      "porte": "Pequeno",
+      "idade": "Adulto",
+      "foto": "images/Luna.png",
+      "descricao": "Canário alegre que gosta de cantar pela manhã.",
+      "adotado": false
+    },
+    {
+      "id": "7",
+      "nome": "Nemo",
+      "especie": "Peixe",
+      "porte": "Pequeno",
+      "idade": "Adulto",
+      "foto": "images/Nemo.png",
+      "descricao": "Peixinho tranquilo e fácil de cuidar.",
+      "adotado": false
+    }
+  ],
+  "favoritos": [],
+  "adotados": [],
+  "$schema": "./node_modules/json-server/schema.json"
 }
