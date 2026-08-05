@@ -31,16 +31,6 @@ async function carregarAdotados() {
     return await resposta.json();
 }
 
-async function iniciarAPP() {
-    pets = await carregarPets();
-    favoritos = await carregarFavoritos();
-    adotados = await carregarAdotados();
-
-    renderizarFavoritos();
-    renderizarPets();
-    atualizarEstatisticas();
-}
-
 async function excluir(url) {
     const resposta = await fetch(url, {
         method: "DELETE",
@@ -50,8 +40,52 @@ async function excluir(url) {
         throw new Error("Erro ao excluir.");
     }
 }
-iniciarAPP();
 
+async function enviar(url, dados) {
+    const resposta = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!resposta.ok) {
+        throw new Error("Erro ao enviar.");
+    }
+
+    return await resposta.json();
+}
+
+async function atualizar(url, dados) {
+    const resposta = await fetch(url, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
+
+    if (!resposta.ok) {
+        throw new Error("Erro ao atualizar.");
+    }
+
+    return await resposta.json();
+}
+
+async function iniciarAPP() {
+    try{
+        pets = await carregarPets();
+        favoritos = await carregarFavoritos();
+        adotados = await carregarAdotados();
+
+        renderizarFavoritos();
+        renderizarPets();
+        atualizarEstatisticas();
+    } catch(error) {
+        mostrarFeedback("Erro ao carregar os dados.", "erro");
+    }
+}
 
 // deixa essa parte só pra ir setando os elementos
 
@@ -136,7 +170,38 @@ function atualizarEstatisticas(){
 
 }
 
-function executarCadastro(event) {
+function gerarCard(pet, ehFavorito) {
+
+    const card = document.createElement("div");
+    card.className = `pet-card ${ehFavorito ? 'pet-card__success' : ''}`;
+
+    card.innerHTML = `
+        <div class="pet-card__image-container">
+            <img src="${pet.foto}" alt="Foto de ${pet.nome}" class="pet-card__img" />
+        </div>
+        <div class="pet-card__content">
+            <h3 class="pet-card__name">${pet.nome}</h3>
+            <div class="pet-card__tags">
+                <span class="tag">${pet.especie}</span>
+                <span class="tag">${pet.porte}</span>
+                <span class="tag">${pet.idade}</span>
+            </div>
+            <p class="pet-card__description">${pet.descricao}</p>
+            
+            <button class="btn ${ehFavorito ? 'btn--success' : 'btn--primary'} btn-fav-action" data-id="${pet.id}">
+                ${ehFavorito ? "Interessado" : "Tenho interesse"}
+            </button>
+        </div>
+    `;
+
+    const btnFav = card.querySelector(".btn-fav-action");
+    
+    btnFav.addEventListener("click", () => alternarFavoritoCard(pet.id));
+
+    return card;
+}
+
+async function executarCadastro(event) {
     event.preventDefault();
     limparErrosValidacao();
 
@@ -178,10 +243,9 @@ function executarCadastro(event) {
 
     const reader = new FileReader(); // to instanciando esse obj de leitura de arquivo
 
-    reader.onload = function (event) { // função que faz a leitura na hora de montar o pet
+    reader.onload = async (event) => { // função que faz a leitura na hora de montar o pet
 
         const novoPet = {
-            id: Date.now(),
             nome,
             especie,
             porte,
@@ -191,12 +255,14 @@ function executarCadastro(event) {
             adotado
         };
     
-        // TODO: agora a gente nao adiciona nada localmente, manda tudo pra API REST.
-        // Entao tem que tirar esse .push pq a lista vai ser usada só pra exibição e verificação de tamanhos etc.
-        // tem que ser feito um POST.
-        // Após o POST, tem que recarregar a lista de pets com carregarPets() (pets = await carregarPets()) e atualizar a interface.
-
-        pets.push(novoPet);
+        try {
+            await enviar(`${API_URL}/pets`, novoPet);
+            pets = await carregarPets();
+        } catch (error) {
+            console.error(error);
+            mostrarFeedback("Não foi possível cadastrar pet.", "erro");
+            return;
+        }
     
         fecharModal();
         atualizarEstatisticas();
@@ -233,8 +299,8 @@ function renderizarFavoritos() {
             <strong>${pet.nome}</strong><br>
             ${pet.especie} • ${pet.idade}
             <br><br>
-            <button class="btn btn--ghost" onclick="removerFavorito(${pet.id})">Remover</button>
-            <button class="btn btn--adopt" onclick="adotar(${pet.id})">Adote ❤️‍🩹</button>
+            <button class="btn btn--ghost" onclick="removerFavorito('${pet.petId}')">Remover</button>
+            <button class="btn btn--adopt" onclick="adotar('${pet.id}')">Adote ❤️‍🩹</button>
         `;
 
         favsList.appendChild(item);
@@ -242,20 +308,32 @@ function renderizarFavoritos() {
 
 }
 
-function addFavorito(id) {
+async function addFavorito(id) {
 
     const pet = pets.find(item => item.id === id);
 
     if (!pet) return;
 
-    const jaTem = favoritos.some(item => item.id === id);
+    const jaTem = favoritos.some(item => item.petId === id);
 
     if (jaTem) return;
 
-    // TODO: novamente trocar o push() por uma requisição POST para `${API_URL}/favoritos`.
-    // Após cadastrar o favorito na API, recarregar o vetor favoritos utilizando carregarFavoritos().
-
-    favoritos.push(pet);
+    try {
+        await enviar(`${API_URL}/favoritos`, {
+            petId: pet.id,
+            nome: pet.nome,
+            especie: pet.especie,
+            porte: pet.porte,
+            idade: pet.idade,
+            foto: pet.foto,
+            descricao: pet.descricao,
+            adotado: pet.adotado
+        });
+        favoritos = await carregarFavoritos();
+    } catch (error) {
+        mostrarFeedback("Não foi possível adicionar favorito.", "erro");
+        return;
+    }
 
     renderizarFavoritos();
     atualizarEstatisticas();
@@ -265,11 +343,11 @@ function addFavorito(id) {
 
 
 
-async function removerFavorito(id) {
-    const pet = favoritos.find(item => item.id === id);
+async function removerFavorito(petId) {
+    const pet = favoritos.find(item => item.petId === petId);
 
     try {
-        await excluir(`${API_URL}/favoritos/${id}`);
+        await excluir(`${API_URL}/favoritos/${pet.id}`);
         favoritos = await carregarFavoritos();
     } catch (error) {
         mostrarFeedback("Não foi possível remover o favorito.", "erro");
@@ -290,34 +368,47 @@ async function adotar(id) {
 
     if (!pet) return;
 
-    const resposta = await fetch(`${API_URL}/pets/${id}`, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ ...pet, adotado: true })
-    });
-
-    if (!resposta.ok) {
-        mostrarFeedback("Não foi possível atualizar o pet na API.", "erro");
+    try {
+        await atualizar(`${API_URL}/pets/${pet.petId}`, {
+            id: pet.petId,
+            nome: pet.nome,
+            especie: pet.especie,
+            porte: pet.porte,
+            idade: pet.idade,
+            foto: pet.foto,
+            descricao: pet.descricao,
+            adotado: true
+        });
+        pets = await carregarPets();
+    } catch (error) {
+        mostrarFeedback("Não foi possível adotar", "erro");
         return;
     }
 
-    pet.adotado = true;
-
-
-    // TODO: Adicionar o pet na coleção /adotados utilizando POST.
     try {
-        await excluir(`${API_URL}/favoritos/${id}`);
+        await excluir(`${API_URL}/favoritos/${pet.id}`);
         favoritos = await carregarFavoritos();
     } catch (error) {
         mostrarFeedback("Não foi possível remover o favorito antes da adoção.", "erro");
         return;
     }
+    
+    try {
+        await enviar(`${API_URL}/adotados`, {
+            petId: pet.petId,
+            nome: pet.nome,
+            especie: pet.especie,
+            porte: pet.porte,
+            idade: pet.idade,
+            foto: pet.foto,
+            descricao: pet.descricao,
+            adotado: true
+        });
+        adotados = await carregarAdotados();
+    } catch (error) {
+        mostrarFeedback("Não foi possível adotar", "erro");
+    }
 
-    adotados.push(pet);
-
-    // TODO: recarregar pets, favoritos e adotados antes de renderizar novamente a interface.
     renderizarFavoritos();
     renderizarPets();
     atualizarEstatisticas();
@@ -399,10 +490,6 @@ function renderizarPets() {
     const porteSelecionado = filtroPorte ? filtroPorte.value : "";
     const idadeSelecionada = filtroIdade ? filtroIdade.value : "";
 
-    // OBS: O vetor "pets" agora é sempre carregado pela API.
-    // a importancia de usar o carregarPets() assim que houver alguma alteração (cadastro, adoção, exclusão)
-    // é justamente pra usar os filtros sem estar faltando animal.
-
     const petsFiltrados = pets
     .filter(pet => !pet.adotado)
     .filter(pet => !especieSelecionada || pet.especie === especieSelecionada)
@@ -418,45 +505,23 @@ function renderizarPets() {
 
     petsFiltrados.forEach(pet => {
         
-        const ehFavorito = favoritos.some(fav => fav.id === pet.id);
+        const ehFavorito = favoritos.some(fav => fav.petId === pet.id);
 
-        const card = document.createElement("div");
-        card.className = `pet-card ${ehFavorito ? 'pet-card__success' : ''}`;
-
-        card.innerHTML = `
-            <div class="pet-card__image-container">
-                <img src="${pet.foto}" alt="Foto de ${pet.nome}" class="pet-card__img" />
-            </div>
-            <div class="pet-card__content">
-                <h3 class="pet-card__name">${pet.nome}</h3>
-                <div class="pet-card__tags">
-                    <span class="tag">${pet.especie}</span>
-                    <span class="tag">${pet.porte}</span>
-                    <span class="tag">${pet.idade}</span>
-                </div>
-                <p class="pet-card__description">${pet.descricao}</p>
-                
-                <button class="btn ${ehFavorito ? 'btn--success' : 'btn--primary'} btn-fav-action" data-id="${pet.id}">
-                    ${ehFavorito ? "Interessado" : "Tenho interesse"}
-                </button>
-            </div>
-        `;
-
-        const btnFav = card.querySelector(".btn-fav-action");
-        
-        btnFav.addEventListener("click", () => alternarFavoritoCard(pet.id));
+        const card = gerarCard(pet, ehFavorito);
         
         petsGrid.appendChild(card);
     });
 }
 
-function alternarFavoritoCard(id){
-    const jaEhFavorito = favoritos.some(fav => fav.id === id);
+async function alternarFavoritoCard(id){
+    const jaEhFavorito = favoritos.some(fav => fav.petId === id);
 
     if(jaEhFavorito){
-        removerFavorito(id);
+        await removerFavorito(id);
     }else{
-        addFavorito(id);
+        await addFavorito(id);
     }
     renderizarPets();
 }
+
+iniciarAPP();   
