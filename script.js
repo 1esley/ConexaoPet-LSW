@@ -1,91 +1,48 @@
-//mock
-const dadosIniciais = [
-    {
-        id: 1,
-        nome: "Rex",
-        especie: "Cachorro",
-        porte: "Grande",
-        idade: "Adulto",
-        foto: "images/Rex.png",
-        descricao: "Brincalhão e dócil.",
-        adotado: false
-    },
-    {
-        id: 2,
-        nome: "Mimi",
-        especie: "Gato",
-        porte: "Médio",
-        idade: "Adulto",
-        foto: "images/Mimi.png",
-        descricao: "Gosta de dormir no sol.",
-        adotado: false
-    },
-    {
-        id: 3,
-        nome: "Bolinha",
-        especie: "Cachorro",
-        porte: "Pequeno",
-        idade: "Idoso",
-        foto: "images/Bolinha.png",
-        descricao: "Calmo, ideal para apartamento.",
-        adotado: false
-    },
-    {
-        id: 4,
-        nome: "Pipoca",
-        especie: "Roedores",
-        porte: "Pequeno",
-        idade: "Adulto",
-        foto: "images/Pipoca.png",
-        descricao: "Hamster curioso e cheio de energia.",
-        adotado: false
-    },
-    {
-        id: 5,
-        nome: "Minduim",
-        especie: "Roedores",
-        porte: "Pequeno",
-        idade: "Filhote",
-        foto: "images/Minduim.png",
-        descricao: "Filhote dócil que adora explorar.",
-        adotado: false
-    },
-    {
-        id: 6,
-        nome: "Luna",
-        especie: "Passaro",
-        porte: "Pequeno",
-        idade: "Adulto",
-        foto: "images/Luna.png",
-        descricao: "Canário alegre que gosta de cantar pela manhã.",
-        adotado: false
-    },
-    {
-        id: 7,
-        nome: "Nemo",
-        especie: "Peixe",
-        porte: "Pequeno",
-        idade: "Adulto",
-        foto: "images/Nemo.png",
-        descricao: "Peixinho tranquilo e fácil de cuidar.",
-        adotado: false
+const API_URL = "http://localhost:3000"
+
+let pets = [];
+
+let favoritos = [];
+
+let adotados = [];
+
+async function carregarPets() {
+    const resposta = await fetch(`${API_URL}/pets`);
+
+    if (!resposta.ok) {
+        throw new Error("Erro ao carregar pets");
     }
-];
-
-
-let pets = JSON.parse(localStorage.getItem("pets")) || dadosIniciais;
-
-let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
-
-let adotados = JSON.parse(localStorage.getItem("adotados")) || [];
-
-function salvarDados() { // só pra garantir que a gente possa atualizar sempre que quiser
-    localStorage.setItem("pets", JSON.stringify(pets));
-
-    localStorage.setItem("favoritos", JSON.stringify(favoritos));
-
-    localStorage.setItem("adotados", JSON.stringify(adotados));
+    return await resposta.json();
 }
+
+async function carregarFavoritos() {
+    const resposta = await fetch(`${API_URL}/favoritos`);
+    if (!resposta.ok) {
+        throw new Error("Erro ao carregar pets");
+    }
+    return await resposta.json();
+}
+
+async function carregarAdotados() {
+    const resposta = await fetch(`${API_URL}/adotados`);
+    if (!resposta.ok) {
+        throw new Error("Erro ao carregar pets");
+    }
+    return await resposta.json();
+}
+
+async function iniciarAPP() {
+    pets = await carregarPets();
+    favoritos = await carregarFavoritos();
+    adotados = await carregarAdotados();
+
+    renderizarFavoritos();
+    renderizarPets();
+    atualizarEstatisticas();
+}
+
+iniciarAPP();
+
 
 // deixa essa parte só pra ir setando os elementos
 
@@ -225,8 +182,12 @@ function executarCadastro(event) {
             adotado
         };
     
+        // TODO: agora a gente nao adiciona nada localmente, manda tudo pra API REST.
+        // Entao tem que tirar esse .push pq a lista vai ser usada só pra exibição e verificação de tamanhos etc.
+        // tem que ser feito um POST.
+        // Após o POST, tem que recarregar a lista de pets com carregarPets() (pets = await carregarPets()) e atualizar a interface.
+
         pets.push(novoPet);
-        salvarDados();
     
         fecharModal();
         atualizarEstatisticas();
@@ -282,8 +243,10 @@ function addFavorito(id) {
 
     if (jaTem) return;
 
+    // TODO: novamente trocar o push() por uma requisição POST para `${API_URL}/favoritos`.
+    // Após cadastrar o favorito na API, recarregar o vetor favoritos utilizando carregarFavoritos().
+
     favoritos.push(pet);
-    salvarDados();
 
     renderizarFavoritos();
     atualizarEstatisticas();
@@ -292,10 +255,14 @@ function addFavorito(id) {
 }
 
 function removerFavorito(id) {
+
+    // TODO: Em vez de remover apenas do vetor,
+    // fazer uma requisição DELETE para `${API_URL}/favoritos/${id}`.
+    // Após a exclusão, atualizar a lista chamando carregarFavoritos().
+
     const pet = favoritos.find(item => item.id === id);
     favoritos = favoritos.filter(item => item.id !== id);
 
-    salvarDados();
     renderizarFavoritos();
     atualizarEstatisticas();
     if (pet) mostrarFeedback(`${pet.nome} foi removido dos favoritos.`, "erro");
@@ -303,14 +270,19 @@ function removerFavorito(id) {
 }
 
 function adotar(id) {
-    const pet = favoritos.find(item => item.id === id);
 
+    const pet = favoritos.find(item => item.id === id);
+    
+    // TODO: Atualizar o pet direto na API utilizando PUT,
+    // alterando o atributo "adotado" para true.
     pet.adotado = true;
 
+    // TODO: Remover o pet da coleção /favoritos utilizando DELETE.
     favoritos = favoritos.filter(item => item.id !== id);
+    // TODO: Adicionar o pet na coleção /adotados utilizando POST.
     adotados.push(pet);
 
-    salvarDados();
+    // TODO: recarregar pets, favoritos e adotados antes de renderizar novamente a interface.
     renderizarFavoritos();
     atualizarEstatisticas();
     if (pet) mostrarFeedback(`${pet.nome} foi adotado! 😍.`);
@@ -390,6 +362,10 @@ function renderizarPets() {
     const porteSelecionado = filtroPorte ? filtroPorte.value : "";
     const idadeSelecionada = filtroIdade ? filtroIdade.value : "";
 
+    // OBS: O vetor "pets" agora é sempre carregado pela API.
+    // a importancia de usar o carregarPets() assim que houver alguma alteração (cadastro, adoção, exclusão)
+    // é justamente pra usar os filtros sem estar faltando animal.
+
     const petsFiltrados = pets
     .filter(pet => !pet.adotado)
     .filter(pet => !especieSelecionada || pet.especie === especieSelecionada)
@@ -447,10 +423,3 @@ function alternarFavoritoCard(id){
     }
     renderizarPets();
 }
-
-
-// final de tudo tem que ficar renderizando - INICIALIZAÇÃO DO APP
-
-renderizarFavoritos();
-renderizarPets();
-atualizarEstatisticas();
