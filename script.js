@@ -290,8 +290,19 @@ async function adotar(id) {
 
     if (!pet) return;
 
-    // TODO: Atualizar o pet direto na API utilizando PUT,
-    // alterando o atributo "adotado" para true.
+    const resposta = await fetch(`${API_URL}/pets/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ ...pet, adotado: true })
+    });
+
+    if (!resposta.ok) {
+        mostrarFeedback("Não foi possível atualizar o pet na API.", "erro");
+        return;
+    }
+
     pet.adotado = true;
 
 
