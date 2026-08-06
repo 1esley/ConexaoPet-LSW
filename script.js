@@ -311,12 +311,42 @@ async function executarCadastroOuEdicao(event) {
 
     if (fotoArquivo) {
         const reader = new FileReader();
-        reader.onload = (e) => processarSalvamento(e.target.result);
-        reader.readAsDataURL(fotoArquivo);
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                const MAX_WIDTH = 400;
+                const MAX_HEIGHT = 300;
+                let width = img.width;
+              	let height = img.height;
+
+              	if (width > height) {
+              	    if (width > MAX_WIDTH) {
+              	        height *= MAX_WIDTH / width;
+              	        width = MAX_WIDTH;
+              	    }
+            	} else {
+            	    if (height > MAX_HEIGHT) {
+            	        width *= MAX_HEIGHT / height;
+            	        height = MAX_HEIGHT;
+            	    }
+            	}
+
+            	canvas.width = width;
+            	canvas.height = height;
+            	const ctx = canvas.getContext("2d");
+            	ctx.drawImage(img, 0, 0, width, height);
+
+            	const dataUrlComprimida = canvas.toDataURL("image/jpeg", 0.7);
+            	processarSalvamento(dataUrlComprimida);
+            };
+            img.src = e.target.result;
+        };
+      	reader.readAsDataURL(fotoArquivo);
     } else if (editandoId) {
-        processarSalvamento(null);
+      	processarSalvamento(null);
     } else {
-        processarSalvamento("https://placehold.co/400x300?text=Sem+Foto+🐾");
+      	processarSalvamento("https://placehold.co/400x300?text=Sem+Foto+🐾");
     }
 }
 
@@ -373,7 +403,6 @@ async function addFavorito(id) {
     renderizarFavoritos();
     atualizarEstatisticas();
     mostrarFeedback(`${pet.nome} foi adicionado aos favoritos!`);
-    // mensagem de add
 }
 
 async function removerFavorito(petId) {
@@ -474,7 +503,7 @@ btnFecharFavs.addEventListener("click", () => {
     window.location.reload();
 });
 
-sidebarOverlay.addEventListener("click", () => { // esse aqui é pra fechar clicando fora da barra (no overlay)
+sidebarOverlay.addEventListener("click", () => {
     sidebar.classList.remove("open");
     sidebarOverlay.hidden = true;
     window.location.reload();
@@ -491,14 +520,11 @@ modalOverlay.addEventListener("click", (event) => {
 
 formPet.addEventListener("submit", executarCadastroOuEdicao);
 
-//Fechar modal ou sidebar com Esc
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-        //modal aberto, fecha
         if (modalOverlay && !modalOverlay.hidden) {
             fecharModal();
         }
-        //sidebar aberta, fecha
         if (sidebar && sidebar.classList.contains("open")) {
             sidebar.classList.remove("open");
             if (sidebarOverlay) sidebarOverlay.hidden = true;
@@ -506,13 +532,9 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
-
-// EVENTOS DE FILTRAGEM
-
 if (filtroEspecie) filtroEspecie.addEventListener("change", renderizarPets);
 if (filtroPorte) filtroPorte.addEventListener("change", renderizarPets);
 if (filtroIdade) filtroIdade.addEventListener("change", renderizarPets);
-
 
 function renderizarPets() {
     if (!petsGrid) return;
@@ -537,11 +559,8 @@ function renderizarPets() {
     emptyState.hidden = true;
 
     petsFiltrados.forEach(pet => {
-        
         const ehFavorito = favoritos.some(fav => fav.petId === pet.id);
-
         const card = gerarCard(pet, ehFavorito);
-        
         petsGrid.appendChild(card);
     });
 }
@@ -558,3 +577,4 @@ async function alternarFavoritoCard(id){
 }
 
 iniciarAPP();
+
