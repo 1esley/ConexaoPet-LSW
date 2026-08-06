@@ -18,7 +18,7 @@ async function carregarPets() {
 async function carregarFavoritos() {
     const resposta = await fetch(`${API_URL}/favoritos`);
     if (!resposta.ok) {
-        throw new Error("Erro ao carregar pets");
+        throw new Error("Erro ao carregar favoritos");
     }
     return await resposta.json();
 }
@@ -26,7 +26,7 @@ async function carregarFavoritos() {
 async function carregarAdotados() {
     const resposta = await fetch(`${API_URL}/adotados`);
     if (!resposta.ok) {
-        throw new Error("Erro ao carregar pets");
+        throw new Error("Erro ao carregar adotados");
     }
     return await resposta.json();
 }
@@ -137,6 +137,24 @@ const btnLimpar = document.getElementById("btn-limpar");
 // blz wesley :D
 
 function abrirModal(){
+    formPet.removeAttribute("data-editando-id");
+    formPet.reset();
+    modalOverlay.hidden = false;
+    inputNome.focus();
+}
+
+function abrirModalEdicao(id) {
+    const pet = pets.find(item => item.id === id);
+    if (!pet) return;
+
+    inputNome.value = pet.nome;
+    selectEspecie.value = pet.especie;
+    selectPorte.value = pet.porte;
+    selectIdade.value = pet.idade;
+    textDescricao.value = pet.descricao;
+    
+    formPet.dataset.editandoId = id;
+
     modalOverlay.hidden = false;
     inputNome.focus();
 }
@@ -144,6 +162,7 @@ function abrirModal(){
 function fecharModal(){
     modalOverlay.hidden = true;
     formPet.reset();
+    formPet.removeAttribute("data-editando-id");
     limparErrosValidacao();
 }
 
@@ -167,11 +186,9 @@ function atualizarEstatisticas(){
     if (statFavs) statFavs.textContent = favoritos.length;
     if (badgeFavs) badgeFavs.textContent = favoritos.length;
     if (statAdocoes) statAdocoes.textContent = adotados.length;
-
 }
 
 function gerarCard(pet, ehFavorito) {
-
     const card = document.createElement("div");
     card.className = `pet-card ${ehFavorito ? 'pet-card__success' : ''}`;
 
@@ -188,20 +205,27 @@ function gerarCard(pet, ehFavorito) {
             </div>
             <p class="pet-card__description">${pet.descricao}</p>
             
-            <button class="btn ${ehFavorito ? 'btn--success' : 'btn--primary'} btn-fav-action" data-id="${pet.id}">
-                ${ehFavorito ? "Interessado" : "Tenho interesse"}
-            </button>
+            <div class="pet-card__actions" style="display: flex; justify-content: center; gap: 8px; margin-top: auto; padding-top: 8px;">
+                <button class="btn ${ehFavorito ? 'btn--success' : 'btn--primary'} btn-fav-action" style="margin-top: 0; font-size: 0.82rem; padding: 0.5rem 0.9rem;" data-id="${pet.id}">
+                    ${ehFavorito ? "Interessado" : "Tenho interesse"}
+                </button>
+                <button class="btn btn--secondary btn-editar" style="margin-top: 0; font-size: 0.82rem; padding: 0.5rem 0.9rem; background: var(--bg); border: 1.5px solid var(--border); color: var(--text);" data-id="${pet.id}">
+                    ✏️
+                </button>
+            </div>
         </div>
     `;
 
     const btnFav = card.querySelector(".btn-fav-action");
-    
     btnFav.addEventListener("click", () => alternarFavoritoCard(pet.id));
+
+    const btnEditar = card.querySelector(".btn-editar");
+    btnEditar.addEventListener("click", () => abrirModalEdicao(pet.id));
 
     return card;
 }
 
-async function executarCadastro(event) {
+async function executarCadastroOuEdicao(event) {
     event.preventDefault();
     limparErrosValidacao();
 
@@ -209,9 +233,9 @@ async function executarCadastro(event) {
     const especie = selectEspecie.value;
     const porte = selectPorte.value;
     const idade = selectIdade.value;
-    const foto = inputFoto.files[0]; // mudança importante aqui pq eu mexi na estrutura que vcs ja tinham feito la no html
+    const fotoArquivo = inputFoto.files[0];
     const descricao = textDescricao.value.trim();
-    const adotado = false;
+    const editandoId = formPet.dataset.editandoId;
 
     let formularioValido = true;
 
@@ -241,48 +265,62 @@ async function executarCadastro(event) {
         return;
     }
 
-    const reader = new FileReader(); // to instanciando esse obj de leitura de arquivo
-
-    reader.onload = async (event) => { // função que faz a leitura na hora de montar o pet
-
-        const novoPet = {
-            nome,
-            especie,
-            porte,
-            idade,
-            foto: event.target.result,
-            descricao,
-            adotado
-        };
-    
+    const processarSalvamento = async (urlFoto) => {
         try {
-            await enviar(`${API_URL}/pets`, novoPet);
-            pets = await carregarPets();
+            if (editandoId) {
+                const petAntigo = pets.find(p => p.id === editandoId);
+                const dadosAtualizados = {
+                    id: editandoId,
+                    nome,
+                    especie,
+                    porte,
+                    idade,
+                    foto: fotoArquivo ? urlFoto : petAntigo.foto,
+                    descricao,
+                    adotado: petAntigo ? petAntigo.adotado : false
+                };
+
+                await atualizar(`${API_URL}/pets/${editandoId}`, dadosAtualizados);
+                pets = await carregarPets();
+                mostrarFeedback(`O pet ${nome} foi atualizado com sucesso!`);
+            } else {
+                const novoPet = {
+                    nome,
+                    especie,
+                    porte,
+                    idade,
+                    foto: urlFoto,
+                    descricao,
+                    adotado: false
+                };
+
+                await enviar(`${API_URL}/pets`, novoPet);
+                pets = await carregarPets();
+                mostrarFeedback(`O pet ${nome} foi cadastrado com sucesso!`);
+            }
         } catch (error) {
             console.error(error);
-            mostrarFeedback("Não foi possível cadastrar pet.", "erro");
+            mostrarFeedback("Não foi possível salvar os dados do pet.", "erro");
             return;
         }
-    
+
         fecharModal();
         atualizarEstatisticas();
         renderizarPets();
-    
-        mostrarFeedback(`O pet ${nome} foi cadastrado com sucesso!`);
     };
 
-    if (foto) {
-        reader.readAsDataURL(foto); // se o cara inseriu a foto, o obj leitor vai ler o arquivo como um url
+    if (fotoArquivo) {
+        const reader = new FileReader();
+        reader.onload = (e) => processarSalvamento(e.target.result);
+        reader.readAsDataURL(fotoArquivo);
+    } else if (editandoId) {
+        processarSalvamento(null);
     } else {
-        reader.onload( {target: {result: "https://placehold.co/400x300?text=Sem+Foto+🐾"} } ); //se nao, aqui vou modificar o target do evento pra ser aquele placeholder de que nao tem foto
+        processarSalvamento("https://placehold.co/400x300?text=Sem+Foto+🐾");
     }
-
-};
-
-
+}
 
 function renderizarFavoritos() {
-
     favsList.innerHTML = "";
     if (favoritos.length === 0) {
         favsEmpty.style.display = "block";
@@ -292,7 +330,6 @@ function renderizarFavoritos() {
     favsEmpty.style.display = "none";
 
     favoritos.forEach(pet => {
-
         const item = document.createElement("li");
 
         item.innerHTML = `
@@ -305,11 +342,9 @@ function renderizarFavoritos() {
 
         favsList.appendChild(item);
     });
-
 }
 
 async function addFavorito(id) {
-
     const pet = pets.find(item => item.id === id);
 
     if (!pet) return;
@@ -340,8 +375,6 @@ async function addFavorito(id) {
     mostrarFeedback(`${pet.nome} foi adicionado aos favoritos!`);
     // mensagem de add
 }
-
-
 
 async function removerFavorito(petId) {
     const pet = favoritos.find(item => item.petId === petId);
@@ -456,7 +489,7 @@ modalOverlay.addEventListener("click", (event) => {
     }
 })
 
-formPet.addEventListener("submit", executarCadastro);
+formPet.addEventListener("submit", executarCadastroOuEdicao);
 
 //Fechar modal ou sidebar com Esc
 document.addEventListener("keydown", (event) => {
@@ -524,4 +557,4 @@ async function alternarFavoritoCard(id){
     renderizarPets();
 }
 
-iniciarAPP();   
+iniciarAPP();
